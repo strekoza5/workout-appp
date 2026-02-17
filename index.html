@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>💪 19-мин Тренировка</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#2f3542">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Тренировка">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2964/2964531.png">
+
+    <style>
+        :root {
+            --primary: #ff4757;
+            --secondary: #2f3542;
+            --bg: #f1f2f6;
+            --card-bg: #ffffff;
+            --success: #2ed573;
+            --warning: #ffa502;
+            --info: #3742fa;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--secondary);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .header {
+            background: var(--secondary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .clock { font-size: 2.5rem; font-weight: bold; font-variant-numeric: tabular-nums; }
+        .alarm-status { font-size: 0.9rem; color: #ccc; margin-top: 5px; }
+        .alarm-active { color: var(--primary); font-weight: bold; animation: pulse 1s infinite; }
+
+        .container { max-width: 650px; margin: 20px auto; padding: 0 15px; }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .card h2 { margin-top: 0; color: var(--primary); border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .stat-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+        .stat-label { font-size: 0.85rem; color: #666; }
+
+        details { margin-bottom: 10px; border: 1px solid #eee; border-radius: 8px; overflow: hidden; }
+        summary { padding: 15px; background: #f8f9fa; cursor: pointer; font-weight: bold; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+        summary::after { content: '+'; font-size: 1.5rem; color: var(--primary); }
+        details[open] summary::after { content: '-'; }
+        .details-content { padding: 15px; border-top: 1px solid #eee; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f1f2f6; }
+
+        /* Таймер */
+        .timer-box {
+            text-align: center;
+            background: var(--secondary);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .timer-display { font-size: 3.5rem; font-weight: bold; font-variant-numeric: tabular-nums; }
+        .timer-status { font-size: 1.2rem; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; min-height: 1.5em; }
+        .timer-phase { font-size: 0.9rem; color: #aaa; margin-bottom: 15px; }
+        
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
+        
+        .btn {
+            border: none;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            flex: 1;
+            transition: all 0.2s;
+        }
+        
+        .btn-start { background: var(--primary); color: white; }
+        .btn-start.running { background: #747d8c; }
+        .btn-reset { background: var(--warning); color: white; }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); }
+        
+        .phase-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            font-size: 0.8rem;
+        }
+        .phase-dot {
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            background: #555;
+            transition: all 0.3s;
+        }
+        .phase-dot.active { background: var(--success); transform: scale(1.3); }
+        .phase-dot.completed { background: var(--primary); }
+
+        .tip { background: #e3f2fd; padding: 12px; border-radius: 8px; font-size: 0.9rem; border-left: 4px solid var(--info); margin-top: 10px; }
+        .warning { background: #fff3cd; padding: 12px; border-radius: 8px; font-size: 0.9rem; border-left: 4px solid var(--warning); margin-top: 10px; }
+        .schedule-table { font-size: 0.85rem; }
+        .schedule-table .full { background: #ffe0e0; }
+        .schedule-table .light { background: #fff9c4; }
+        .schedule-table .recovery { background: #e8f5e9; }
+        .schedule-table .rest { background: #f5f5f5; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* Уведомление об установке */
+        .install-banner {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--secondary);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            z-index: 1000;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+        }
+        .install-banner button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            margin-left: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .install-banner .close-btn {
+            background: transparent;
+            font-size: 1.5rem;
+            padding: 0 10px;
+        }
+
+        @media (max-width: 400px) {
+            .clock { font-size: 2rem; }
+            .timer-display { font-size: 2.8rem; }
+            .btn-group { flex-direction: column; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Баннер установки -->
+<div class="install-banner" id="installBanner">
+    <span>📲 Установи приложение!</span>
+    <button onclick="installApp()">Установить</button>
+    <button class="close-btn" onclick="closeBanner()">×</button>
+</div>
+
+<div class="header">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="alarm-status" id="alarmStatus">🔔 Будильник на 06:45: <span id="alarmToggle">ВКЛ</span></div>
+</div>
+
+<div class="container">
+
+    <!-- Блок Таймера -->
+    <div class="timer-box">
+        <div class="timer-phase" id="timerPhase">Фаза: Ожидание</div>
+        <div class="timer-status" id="timerStatus">Готов к старту</div>
+        <div class="timer-display" id="timerDisplay">19:00</div>
+        
+        <div class="phase-indicator">
+            <div class="phase-dot active" id="dot1" title="Разминка"></div>
+            <div class="phase-dot" id="dot2" title="Суперсет 1"></div>
+            <div class="phase-dot" id="dot3" title="Суперсет 2"></div>
+            <div class="phase-dot" id="dot4" title="Пресс"></div>
+            <div class="phase-dot" id="dot5" title="Заминка"></div>
+        </div>
+        
+        <div class="btn-group">
+            <button class="btn btn-start" id="startBtn" onclick="toggleTimer()">▶ СТАРТ</button>
+            <button class="btn btn-reset" onclick="resetTimer()">🔄 СБРОС</button>
+        </div>
+    </div>
+
+    <!-- Быстрые данные -->
+    <div class="card">
+        <h2>📋 Быстрые данные</h2>
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-value">19 мин</div>
+                <div class="stat-label">Длительность</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">Пол + Турник</div>
+                <div class="stat-label">Оборудование</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">5-6 раз</div>
+                <div class="stat-label">В неделю</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">Масса + Сила</div>
+                <div class="stat-label">Цель</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Структура тренировки -->
+    <div class="card">
+        <h2>⏱ Структура (19:00)</h2>
+        <table>
+            <tr><th>Время</th><th>Блок</th></tr>
+            <tr><td>0:00–2:00</td><td>🔹 Разминка</td></tr>
+            <tr><td>2:00–8:00</td><td>🔹 Суперсет №1: Спина + Грудь</td></tr>
+            <tr><td>8:00–14:00</td><td>🔹 Суперсет №2: Бицепс + Трицепс</td></tr>
+            <tr><td>14:00–17:00</td><td>🔹 Пресс-блок</td></tr>
+            <tr><td>17:00–19:00</td><td>🔹 Заминка</td></tr>
+        </table>
+    </div>
+
+    <!-- Детали программы -->
+    <div class="card">
+        <h2>🔥 Детали программы</h2>
+        
+        <details open>
+            <summary>1️⃣ Разминка (2:00)</summary>
+            <div class="details-content">
+                <p><em>Без отдыха, плавно переходите от упражнения к упражнению.</em></p>
+                <table>
+                    <tr><th>Упражнение</th><th>Время</th><th>Повторы</th></tr>
+                    <tr><td>Вращения в суставах</td><td>30 сек</td><td>—</td></tr>
+                    <tr><td>Лёгкие отжимания</td><td>30 сек</td><td>10 раз</td></tr>
+                    <tr><td>Вис на турнике</td><td>30 сек</td><td>—</td></tr>
+                    <tr><td>Jumping Jacks</td><td>30 сек</td><td>20 раз</td></tr>
+                </table>
+                <div class="tip">Цель: Разогрев всех суставов и повышение пульса.</div>
+            </div>
+        </details>
+
+        <details>
+            <summary>2️⃣ Суперсет №1: Спина + Грудь (6:00)</summary>
+            <div class="details-content">
+                <p><em>Выполняйте упражнения подряд без отдыха. Отдых 40 сек только после пары.</em></p>
+                <p><strong>🔄 Схема: 3 круга</strong></p>
+                <table>
+                    <tr><th>Упражнение</th><th>Подходы</th><th>Повторы</th><th>Темп</th></tr>
+                    <tr><td>Подтягивания (широкий хват)</td><td>3</td><td>8 раз</td><td>3 сек вниз</td></tr>
+                    <tr><td>Отжимания классические</td><td>3</td><td>20 раз</td><td>2 сек вниз</td></tr>
+                </table>
+                <div class="warning">⚠️ Не можете 8 подтягиваний? Делайте негативные: подпрыгните вверх и опускайтесь 4–5 секунд (5 повторений).</div>
+                <div class="tip">💡 Алгоритм: Подтягивания (8) → Сразу отжимания (20) → Отдых 40 сек → Повторить 3 раза</div>
+            </div>
+        </details>
+
+        <details>
+            <summary>3️⃣ Суперсет №2: Бицепс + Трицепс (6:00)</summary>
+            <div class="details-content">
+                <p><em>Выполняйте упражнения подряд без отдыха. Отдых 40 сек только после пары.</em></p>
+                <p><strong>🔄 Схема: 3 круга</strong></p>
+                <table>
+                    <tr><th>Упражнение</th><th>Подходы</th><th>Повторы</th><th>Темп</th></tr>
+                    <tr><td>Подтягивания обратным хватом</td><td>3</td><td>10 раз</td><td>2 сек вниз</td></tr>
+                    <tr><td>Алмазные отжимания</td><td>3</td><td>12 раз</td><td>2 сек вниз</td></tr>
+                </table>
+                <div class="warning">⚠️ Сложно делать алмазные? Поставьте руки чуть шире или делайте отжимания от стула сзади.</div>
+            </div>
+        </details>
+
+        <details>
+            <summary>4️⃣ Пресс-блок (3:00)</summary>
+            <div class="details-content">
+                <p><em>Минимум отдыха, фокус на жжении.</em></p>
+                <p><strong>🔄 Схема: 3 круга</strong></p>
+                <table>
+                    <tr><th>Упражнение</th><th>Подходы</th><th>Повторы/Время</th><th>Отдых</th></tr>
+                    <tr><td>Подъём ног в висе</td><td>3</td><td>15 раз</td><td>20 сек</td></tr>
+                    <tr><td>Планка на предплечьях</td><td>3</td><td>40 секунд</td><td>20 сек</td></tr>
+                </table>
+                <div class="warning">⚠️ Сложно 15 раз? Делайте 10, но медленно и без инерции.</div>
+            </div>
+        </details>
+
+        <details>
+            <summary>5️⃣ Заминка (2:00)</summary>
+            <div class="details-content">
+                <p><em>Восстановление пульса и растяжка.</em></p>
+                <table>
+                    <tr><th>Упражнение</th><th>Время</th><th>Инструкция</th></tr>
+                    <tr><td>Вис на турнике</td><td>45 сек</td><td>Полностью расслабьте спину</td></tr>
+                    <tr><td>Растяжка груди</td><td>45 сек</td><td>Руки в замок за спиной</td></tr>
+                    <tr><td>Глубокое дыхание</td><td>30 сек</td><td>Вдох 4 сек → задержка 2 сек → выдох 6 сек</td></tr>
+                </table>
+            </div>
+        </details>
+
+        <details>
+            <summary>🗓️ Расписание на неделю</summary>
+            <div class="details-content">
+                <table class="schedule-table">
+                    <tr><th>День</th><th>Тип</th><th>Интенсивность</th></tr>
+                    <tr class="full"><td>Пн</td><td>🔥 Полная</td><td>85–90%</td></tr>
+                    <tr class="light"><td>Вт</td><td>🟡 Лёгкая</td><td>50–60%</td></tr>
+                    <tr class="full"><td>Ср</td><td>🔥 Полная</td><td>85–90%</td></tr>
+                    <tr class="light"><td>Чт</td><td>🟡 Лёгкая</td><td>50–60%</td></tr>
+                    <tr class="full"><td>Пт</td><td>🔥 Полная</td><td>90–95%</td></tr>
+                    <tr class="recovery"><td>Сб</td><td>🟢 Восстановление</td><td>30–40%</td></tr>
+                    <tr class="rest"><td>Вс</td><td>❌ Отдых</td><td>0%</td></tr>
+                </table>
+                <div class="tip">💡 Почему чередовать? Мышцы растут во время отдыха. Чередование позволяет тренироваться часто, но восстанавливаться.</div>
+            </div>
+        </details>
+    </div>
+
+</div>
+
+<script>
+    // --- PWA: РЕГИСТРАЦИЯ SERVICE WORKER ---
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+            .then(() => console.log('✅ Service Worker зарегистрирован'))
+            .catch(err => console.log('❌ Ошибка SW:', err));
+    }
+
+    // --- PWA: БАННЕР УСТАНОВКИ ---
+    let deferredPrompt;
+    const installBanner = document.getElementById('installBanner');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBanner.style.display = 'block';
+    });
+
+    function installApp() {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choice) => {
+                if (choice.outcome === 'accepted') {
+                    console.log('Пользователь установил приложение');
+                }
+                deferredPrompt = null;
+                installBanner.style.display = 'none';
+            });
+        }
+    }
+
+    function closeBanner() {
+        installBanner.style.display = 'none';
+    }
+
+    // --- ЧАСЫ И БУДИЛЬНИК ---
+    const clockEl = document.getElementById('clock');
+    const alarmStatusEl = document.getElementById('alarmStatus');
+    let alarmTriggered = false;
+
+    if ("Notification" in window) {
+        Notification.requestPermission();
+    }
+
+    function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        
+        clockEl.textContent = `${hours}:${minutes}:${seconds}`;
+
+        if (hours === "06" && minutes === "45" && seconds === "00" && !alarmTriggered) {
+            triggerAlarm();
+        }
+        if (hours === "06" && minutes === "46") {
+            alarmTriggered = false;
+        }
+    }
+
+    function triggerAlarm() {
+        alarmTriggered = true;
+        alarmStatusEl.innerHTML = "⏰ ПОДЪЁМ! ВРЕМЯ ТРЕНИРОВАТЬСЯ!";
+        alarmStatusEl.classList.add('alarm-active');
+        playBeep();
+        
+        if (Notification.permission === "granted") {
+            new Notification("🔥 ВРЕМЯ ТРЕНИРОВКИ!", {
+                body: "6:45. 19-минутная программа ждет тебя!",
+                icon: "https://cdn-icons-png.flaticon.com/512/2964/2964531.png"
+            });
+        } else {
+            alert("⏰ 6:45! ВРЕМЯ ТРЕНИРОВАТЬСЯ!");
+        }
+
+        setTimeout(() => {
+            alarmStatusEl.classList.remove('alarm-active');
+            alarmStatusEl.innerHTML = "🔔 Будильник на 06:45: ВКЛ";
+        }, 30000);
+    }
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        oscillator.type = 'square';
+        oscillator.frequency.setValueAtTime(440, audioCtx.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+        
+        gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.5);
+
+        setTimeout(() => {
+             const osc2 = audioCtx.createOscillator();
+             const gain2 = audioCtx.createGain();
+             osc2.type = 'square';
+             osc2.frequency.setValueAtTime(440, audioCtx.currentTime);
+             gain2.gain.setValueAtTime(0.5, audioCtx.currentTime);
+             gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+             osc2.connect(gain2);
+             gain2.connect(audioCtx.destination);
+             osc2.start();
+             osc2.stop(audioCtx.currentTime + 0.5);
+        }, 600);
+    }
+
+    setInterval(updateClock, 1000);
+    updateClock();
+
+
+    // --- ТАЙМЕР ТРЕНИРОВКИ (19 МИНУТ) ---
+    let timerInterval;
+    let isRunning = false;
+    let timeLeft = 19 * 60;
+    let currentPhase = 0;
+
+    const phases = [
+        { name: "Разминка", start: 0, end: 120, color: "#3742fa" },
+        { name: "Суперсет 1: Спина+Грудь", start: 120, end: 480, color: "#ff4757" },
+        { name: "Суперсет 2: Бицепс+Трицепс", start: 480, end: 840, color: "#ffa502" },
+        { name: "Пресс-блок", start: 840, end: 1020, color: "#2ed573" },
+        { name: "Заминка", start: 1020, end: 1140, color: "#a4b0be" }
+    ];
+
+    const phaseExercises = {
+        0: "Вращения → Отжимания → Вис → Jumping Jacks",
+        1: "Подтягивания (8) + Отжимания (20) × 3 круга",
+        2: "Подтягивания обратным (10) + Алмазные (12) × 3 круга",
+        3: "Подъём ног (15) + Планка (40 сек) × 3 круга",
+        4: "Вис (45 сек) → Растяжка (45 сек) → Дыхание (30 сек)"
+    };
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerStatus = document.getElementById('timerStatus');
+    const timerPhase = document.getElementById('timerPhase');
+    const startBtn = document.getElementById('startBtn');
+
+    function toggleTimer() {
+        if (isRunning) {
+            clearInterval(timerInterval);
+            isRunning = false;
+            startBtn.textContent = "▶ ПРОДОЛЖИТЬ";
+            startBtn.classList.add('running');
+            timerStatus.textContent = "ПАУЗА";
+        } else {
+            if (timeLeft <= 0) resetTimer();
+            isRunning = true;
+            startBtn.textContent = "⏸ ПАУЗА";
+            startBtn.classList.remove('running');
+            timerInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        }
+    }
+
+    function resetTimer() {
+        clearInterval(timerInterval);
+        isRunning = false;
+        timeLeft = 19 * 60;
+        currentPhase = 0;
+        timerDisplay.textContent = "19:00";
+        timerStatus.textContent = "ГОТОВ К СТАРТУ";
+        timerPhase.textContent = "Фаза: Ожидание";
+        timerStatus.style.color = "white";
+        startBtn.textContent = "▶ СТАРТ";
+        startBtn.classList.remove('running');
+        updatePhaseDots(0);
+    }
+
+    function updatePhaseDots(activePhase) {
+        for (let i = 1; i <= 5; i++) {
+            const dot = document.getElementById(`dot${i}`);
+            dot.classList.remove('active', 'completed');
+            if (i - 1 < activePhase) {
+                dot.classList.add('completed');
+            } else if (i - 1 === activePhase) {
+                dot.classList.add('active');
+            }
+        }
+    }
+
+    function updateTimer() {
+        if (timeLeft <= 0) {
+            finishWorkout();
+            return;
+        }
+
+        timeLeft--;
+        
+        const totalElapsed = (19 * 60) - timeLeft;
+        let newPhase = 0;
+        for (let i = phases.length - 1; i >= 0; i--) {
+            if (totalElapsed >= phases[i].start) {
+                newPhase = i;
+                break;
+            }
+        }
+
+        if (newPhase !== currentPhase) {
+            currentPhase = newPhase;
+            updatePhaseDots(currentPhase);
+            playBeep();
+        }
+
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        timerDisplay.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+        timerPhase.textContent = `Фаза: ${phases[currentPhase].name}`;
+        timerPhase.style.color = phases[currentPhase].color;
+        timerStatus.textContent = phaseExercises[currentPhase];
+        timerStatus.style.color = phases[currentPhase].color;
+    }
+
+    function finishWorkout() {
+        clearInterval(timerInterval);
+        isRunning = false;
+        timerDisplay.textContent = "00:00";
+        timerStatus.textContent = "ТРЕНИРОВКА ЗАВЕРШЕНА! 🔥💪";
+        timerStatus.style.color = "#2ed573";
+        timerPhase.textContent = "Фаза: Завершено";
+        startBtn.textContent = "▶ НАЧАТЬ ЗАНОВО";
+        startBtn.classList.remove('running');
+        updatePhaseDots(5);
+        playBeep();
+        setTimeout(playBeep, 500);
+        setTimeout(playBeep, 1000);
+        
+        if (Notification.permission === "granted") {
+            new Notification("🎉 ТРЕНИРОВКА ЗАВЕРШЕНА!", {
+                body: "Отличная работа! Теперь отдых и восстановление.",
+                icon: "https://cdn-icons-png.flaticon.com/512/2964/2964531.png"
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
